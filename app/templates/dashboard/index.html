@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+  <h1>Dashboard</h1>
+
+  <div class="stats">
+    <div class="stat"><span class="stat-value">{{ summary.product_count }}</span><span class="stat-label">products</span></div>
+    <div class="stat"><span class="stat-value">{{ summary.units_in_stock }}</span><span class="stat-label">units in stock</span></div>
+    <div class="stat"><span class="stat-value">{{ summary.stock_value | money }}</span><span class="stat-label">stock value</span></div>
+    <div class="stat {% if summary.low_stock_count %}stat-warn{% endif %}">
+      <span class="stat-value">{{ summary.low_stock_count }}</span><span class="stat-label">need reordering</span>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>Stock value by category</h2>
+    {% if by_category %}
+      <table class="bars">
+        {% set biggest = by_category[0].value or 1 %}
+        {% for row in by_category %}
+          <tr>
+            <th scope="row">{{ row.category }}</th>
+            <td class="bar-cell">
+              <span class="bar" style="width: {{ (row.value / biggest * 100) | round(1) }}%"></span>
+            </td>
+            <td class="numeric">{{ row.value | money }}</td>
+            <td class="numeric muted">{{ row.units }} units</td>
+          </tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p class="muted">No products yet.</p>
+    {% endif %}
+  </section>
+
+  <div class="two-columns">
+    <section class="card">
+      <h2>Low stock</h2>
+      {% if low_stock %}
+        <ul class="plain-list">
+          {% for product in low_stock %}
+            <li>
+              <a href="{{ url_for('products.detail', product_id=product.id) }}">{{ product.name }}</a>
+              <span class="badge badge-warn">{{ product.quantity }} / {{ product.reorder_level }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">Everything is above its reorder level.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Recent stock movements</h2>
+      {% if recent %}
+        <ul class="plain-list">
+          {% for movement in recent %}
+            <li>
+              <span class="{{ 'change-up' if movement.change > 0 else 'change-down' }}">
+                {{ '+' if movement.change > 0 }}{{ movement.change }}
+              </span>
+              {{ movement.product_name or 'deleted product' }}
+              <span class="muted">- {{ movement.reason }}, {{ movement.created_at }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No movements recorded yet.</p>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

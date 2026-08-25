@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit product' if mode == 'edit' else 'New product' }}{% endblock %}
+
+{% macro value_of(field) %}
+  {%- if product is mapping -%}{{ product.get(field, '') }}
+  {%- elif product -%}{{ product[field] if product[field] is not none else '' }}
+  {%- endif -%}
+{% endmacro %}
+
+{% block content %}
+  <section class="card narrow">
+    <h1>{{ 'Edit product' if mode == 'edit' else 'New product' }}</h1>
+
+    <form method="post" novalidate
+          action="{{ url_for('products.edit', product_id=product_id) if mode == 'edit' else url_for('products.create') }}">
+      <label for="sku">SKU (format AB-1234)</label>
+      <input id="sku" name="sku" value="{{ value_of('sku') }}" required>
+
+      <label for="name">Name</label>
+      <input id="name" name="name" value="{{ value_of('name') }}" required>
+
+      <label for="description">Description</label>
+      <textarea id="description" name="description" rows="3">{{ value_of('description') }}</textarea>
+
+      <div class="field-row">
+        <div>
+          <label for="unit_price">Unit price (EUR)</label>
+          <input id="unit_price" name="unit_price" value="{{ value_of('unit_price') }}" required>
+        </div>
+        <div>
+          <label for="reorder_level">Reorder level</label>
+          <input id="reorder_level" name="reorder_level" value="{{ value_of('reorder_level') or 5 }}">
+        </div>
+      </div>
+
+      {% if mode == 'create' %}
+        <label for="quantity">Starting quantity</label>
+        <input id="quantity" name="quantity" value="{{ value_of('quantity') or 0 }}">
+      {% else %}
+        <p class="muted">Quantity is changed from the product page so every change is recorded.</p>
+      {% endif %}
+
+      <div class="field-row">
+        <div>
+          <label for="category_id">Category</label>
+          <select id="category_id" name="category_id">
+            <option value="">-</option>
+            {% for category in categories %}
+              <option value="{{ category['id'] }}"
+                {% if value_of('category_id') == category['id']|string %}selected{% endif %}>
+                {{ category['name'] }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="supplier_id">Supplier</label>
+          <select id="supplier_id" name="supplier_id">
+            <option value="">-</option>
+            {% for supplier in suppliers %}
+              <option value="{{ supplier['id'] }}"
+                {% if value_of('supplier_id') == supplier['id']|string %}selected{% endif %}>
+                {{ supplier['name'] }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <button type="submit">{{ 'Save changes' if mode == 'edit' else 'Create product' }}</button>
+      <a class="button-link" href="{{ url_for('products.list_products') }}">Cancel</a>
+    </form>
+  </section>
+{% endblock %}

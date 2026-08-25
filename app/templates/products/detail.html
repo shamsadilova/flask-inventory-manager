@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block content %}
+  <h1>{{ product.name }} <code class="sku">{{ product.sku }}</code></h1>
+
+  <div class="two-columns">
+    <section class="card">
+      <h2>Details</h2>
+      <dl class="details">
+        <dt>Category</dt><dd>{{ product.category_name or '-' }}</dd>
+        <dt>Supplier</dt><dd>{{ product.supplier_name or '-' }}</dd>
+        <dt>Unit price</dt><dd>{{ product.unit_price | money }}</dd>
+        <dt>In stock</dt>
+        <dd>
+          <strong id="current-quantity">{{ product.quantity }}</strong>
+          {% if product.needs_reorder %}<span class="badge badge-warn">below reorder level</span>{% endif %}
+        </dd>
+        <dt>Reorder level</dt><dd>{{ product.reorder_level }}</dd>
+        <dt>Stock value</dt><dd id="stock-value">{{ product.stock_value | money }}</dd>
+      </dl>
+      {% if product.description %}<p>{{ product.description }}</p>{% endif %}
+
+      <a class="button-link" href="{{ url_for('products.edit', product_id=product.id) }}">Edit</a>
+      <form method="post" class="inline"
+            action="{{ url_for('products.delete', product_id=product.id) }}"
+            onsubmit="return confirm('Delete {{ product.name }} and its movement history?');">
+        <button class="danger" type="submit">Delete</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Adjust stock</h2>
+      <!-- Posts through fetch() when JS is on, falls back to a normal form post otherwise. -->
+      <form id="stock-form" method="post"
+            action="{{ url_for('products.adjust_stock', product_id=product.id) }}"
+            data-api="{{ url_for('api.adjust_stock', product_id=product.id) }}">
+        <label for="change">Change (negative removes stock)</label>
+        <input id="change" name="change" value="1" required>
+
+        <label for="reason">Reason</label>
+        <select id="reason" name="reason">
+          {% for reason in reasons %}<option value="{{ reason }}">{{ reason }}</option>{% endfor %}
+        </select>
+
+        <button type="submit">Apply</button>
+        <p class="form-error" id="stock-error" hidden></p>
+      </form>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Movement history</h2>
+    <table class="grid" id="movement-table">
+      <thead><tr><th>When</th><th class="numeric">Change</th><th>Reason</th><th>User</th></tr></thead>
+      <tbody>
+        {% for movement in movements %}
+          <tr>
+            <td>{{ movement.created_at }}</td>
+            <td class="numeric {{ 'change-up' if movement.change > 0 else 'change-down' }}">
+              {{ '+' if movement.change > 0 }}{{ movement.change }}
+            </td>
+            <td>{{ movement.reason }}</td>
+            <td>{{ movement.username or '-' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="muted">No movements yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/stock.js') }}"></script>
+{% endblock %}

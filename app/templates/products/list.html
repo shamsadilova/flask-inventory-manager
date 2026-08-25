@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Products{% endblock %}
+{% block content %}
+  <h1>Products</h1>
+
+  <form class="filters" id="filters" method="get" action="{{ url_for('products.list_products') }}">
+    <input type="search" id="search" name="q" placeholder="Search name or SKU"
+           value="{{ filters.get('q', '') }}">
+
+    <select name="category" id="category">
+      <option value="">All categories</option>
+      {% for category in categories %}
+        <option value="{{ category['id'] }}"
+          {% if filters.get('category') == category['id']|string %}selected{% endif %}>
+          {{ category['name'] }}
+        </option>
+      {% endfor %}
+    </select>
+
+    <select name="sort" id="sort">
+      <option value="name"     {% if filters.get('sort') == 'name' %}selected{% endif %}>Name</option>
+      <option value="quantity" {% if filters.get('sort') == 'quantity' %}selected{% endif %}>Lowest quantity</option>
+      <option value="price"    {% if filters.get('sort') == 'price' %}selected{% endif %}>Highest price</option>
+      <option value="newest"   {% if filters.get('sort') == 'newest' %}selected{% endif %}>Newest</option>
+    </select>
+
+    <label class="checkbox">
+      <input type="checkbox" name="low" value="1" id="low"
+             {% if filters.get('low') == '1' %}checked{% endif %}>
+      Only low stock
+    </label>
+
+    <noscript><button type="submit">Filter</button></noscript>
+  </form>
+
+  <p class="muted" id="result-count">{{ products | length }} product(s)</p>
+
+  <table class="grid" id="product-table">
+    <thead>
+      <tr>
+        <th>SKU</th><th>Name</th><th>Category</th>
+        <th class="numeric">Price</th><th class="numeric">Qty</th>
+        <th class="numeric">Stock value</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for product in products %}
+        <tr class="{% if product.needs_reorder %}row-warn{% endif %}">
+          <td><code>{{ product.sku }}</code></td>
+          <td><a href="{{ url_for('products.detail', product_id=product.id) }}">{{ product.name }}</a></td>
+          <td>{{ product.category_name or '-' }}</td>
+          <td class="numeric">{{ product.unit_price | money }}</td>
+          <td class="numeric">{{ product.quantity }}</td>
+          <td class="numeric">{{ product.stock_value | money }}</td>
+          <td><a href="{{ url_for('products.edit', product_id=product.id) }}">edit</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="muted">Nothing matches these filters.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/products.js') }}"></script>
+{% endblock %}
